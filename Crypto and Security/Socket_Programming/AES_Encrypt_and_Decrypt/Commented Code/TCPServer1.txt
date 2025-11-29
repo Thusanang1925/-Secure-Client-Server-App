@@ -1,0 +1,68 @@
+import javax.crypto.Cipher; // Import the Cipher class for encryption and decryption
+import javax.crypto.SecretKey; // Import the SecretKey interface for handling encryption keys
+import javax.crypto.spec.SecretKeySpec; // Import SecretKeySpec to create a SecretKey from raw bytes
+import java.io.*; // Import for Input/Output classes
+import java.net.ServerSocket; // Import ServerSocket for server functionality
+import java.net.Socket; // Import Socket for network communication
+import java.util.Base64; // Import Base64 for encoding and decoding byte arrays to strings
+import java.util.Scanner; // Import Scanner for user input handling
+
+public class TCPServer { // Main server class
+    public static void main(String[] args) throws Exception { // Main method, throws Exception to handle errors
+
+        // Key for AES encryption
+        String secretKey = "1234567812345678"; // Define a 128-bit key (16 characters for AES encryption)
+        SecretKey key = new SecretKeySpec(secretKey.getBytes(), "AES"); // Convert the string into an AES SecretKey
+
+        // Create a ServerSocket to listen for client connections on port 1234
+        ServerSocket ss = new ServerSocket(1234);
+        System.out.println("Server is running...");
+
+        // Use a try-with-resources block to handle socket and scanner cleanup
+        try (Socket s = ss.accept(); // Wait for a client to connect and accept the connection
+             Scanner scanner = new Scanner(System.in)) { // Initialize a Scanner for user input
+
+            System.out.println("Client Connected"); // Inform that a client has connected
+
+            // Read encrypted message from client
+            BufferedReader bf = new BufferedReader(new InputStreamReader(s.getInputStream())); // Read data from the client
+            String encryptedMessage = bf.readLine(); // Read the encrypted message
+            System.out.println("Encrypted Message Received: " + encryptedMessage); // Print the received message
+
+            // Decrypt the message
+            String decryptedMessage = decrypt(encryptedMessage, key); // Call the decrypt method
+            System.out.println("Decrypted Message: " + decryptedMessage); // Print the decrypted message
+
+            // Input response message from server user
+            System.out.print("Enter response to send to client: "); // Prompt the user for a response
+            String response = scanner.nextLine(); // Read the user's input
+
+            // Encrypt the response
+            String encryptedResponse = encrypt(response, key); // Call the encrypt method to secure the response
+            System.out.println("Encrypted Response Sent: " + encryptedResponse); // Print the encrypted response
+
+            // Send the encrypted response to the client
+            PrintWriter pr = new PrintWriter(s.getOutputStream(), true); // Prepare to send data to the client
+            pr.println(encryptedResponse); // Send the encrypted response
+        } finally { // Ensure resources are cleaned up
+            ss.close(); // Close the server socket
+        }
+    }
+
+    // Method to encrypt data using AES
+    private static String encrypt(String data, SecretKey key) throws Exception {
+        Cipher cipher = Cipher.getInstance("AES"); // Get an instance of AES cipher
+        cipher.init(Cipher.ENCRYPT_MODE, key); // Initialize the cipher in encryption mode with the given key
+        byte[] encryptedData = cipher.doFinal(data.getBytes()); // Perform encryption on the input data
+        return Base64.getEncoder().encodeToString(encryptedData); // Encode the encrypted data as a Base64 string
+    }
+
+    // Method to decrypt data using AES
+    private static String decrypt(String data, SecretKey key) throws Exception {
+        Cipher cipher = Cipher.getInstance("AES"); // Get an instance of AES cipher
+        cipher.init(Cipher.DECRYPT_MODE, key); // Initialize the cipher in decryption mode with the given key
+        byte[] decodedData = Base64.getDecoder().decode(data); // Decode the Base64-encoded data
+        byte[] decryptedData = cipher.doFinal(decodedData); // Perform decryption
+        return new String(decryptedData); // Convert the decrypted bytes into a string
+    }
+}

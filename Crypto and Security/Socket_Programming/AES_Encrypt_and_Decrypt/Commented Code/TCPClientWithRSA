@@ -1,0 +1,13 @@
+// Generate RSA key pair for secure communication
+KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA"); 
+// Initialize to 2048 bits, offering a good balance between speed and security
+keyGen.initialize(2048); 
+KeyPair keyPair = keyGen.generateKeyPair(); // Public/Private key pair
+PublicKey serverPublicKey = keyPair.getPublic(); // Extract the public key for encryption
+
+// Send the public key to the server for encrypting the AES key
+ObjectOutputStream out = new ObjectOutputStream(s.getOutputStream());
+out.writeObject(serverPublicKey); // Sending public key to server
+
+// Encrypt the AES key with the server's public RSA key
+byte[] encryptedAESKey = encryptAESKey(aesKey, serverPublicKey); 

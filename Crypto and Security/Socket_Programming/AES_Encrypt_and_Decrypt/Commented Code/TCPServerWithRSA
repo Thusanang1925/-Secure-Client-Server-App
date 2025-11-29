@@ -1,0 +1,9 @@
+// Generate RSA key pair to securely decrypt the AES key from the client
+KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA");
+keyGen.initialize(2048);
+KeyPair keyPair = keyGen.generateKeyPair(); // Public/Private key pair for encryption/decryption
+PrivateKey privateKey = keyPair.getPrivate(); // Extract private key for decryption
+
+// Receive and decrypt the AES key using the server's private RSA key
+byte[] encryptedAESKey = (byte[]) in.readObject(); 
+SecretKey aesKey = decryptAESKey(encryptedAESKey, privateKey); // Decrypt AES key
